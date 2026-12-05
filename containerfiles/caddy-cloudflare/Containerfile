@@ -1,4 +1,4 @@
-FROM docker.io/library/golang:1.27.3 AS builder
+FROM docker.io/library/golang:1.27.4 AS builder
 
 ARG CADDY_TAG
 ARG XCADDY_TAG
@@ -6,6 +6,10 @@ ARG CADDY_DIST_CHECKSUM
 ARG XCADDY_CHECKSUM
 
 ENV CGO_ENABLED=0
+
+# Adds secp256r1mlkem768 and secp384r1mlkem1024 to Caddy's supported curves,
+# equivalent to caddyserver/caddy#8497.
+COPY pqcurves /go/pqcurves
 
 RUN curl -L -o dist.tar.gz https://github.com/caddyserver/dist/archive/refs/tags/${CADDY_TAG}.tar.gz \
     && curl -L -o xcaddy.tar.gz https://github.com/caddyserver/xcaddy/archive/refs/tags/${XCADDY_TAG}.tar.gz \
@@ -17,6 +21,7 @@ RUN curl -L -o dist.tar.gz https://github.com/caddyserver/dist/archive/refs/tags
     && rm xcaddy.tar.gz dist.tar.gz \
     && cd xcaddy \
     && go run cmd/xcaddy/main.go build ${CADDY_TAG} \
+        --with github.com/alebcay/caddy-pq-curves=/go/pqcurves \
         --with github.com/caddy-dns/cloudflare \
         --with github.com/sagikazarmark/caddy-fs-s3 \
         --output /usr/bin/caddy
